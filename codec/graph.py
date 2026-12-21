@@ -34,17 +34,16 @@ print(
 def compare(key, data):
     file = Path(sys.argv[3]).parent / (key + ".pt")
     data = [x.cpu() for x in data]
-    if key.startswith(("first-", "second-")):
-        import numpy as np
-        import wave
+    import numpy as np
+    import wave
 
-        out = Path(sys.argv[3]) / arm
-        out.mkdir(parents=True, exist_ok=True)
-        pcm = data[0].float().numpy()
-        np.save(out / (key + ".npy"), pcm)
-        with wave.open(str(out / (key + ".wav")), "wb") as w:
-            w.setparams((1, 2, 24000, 0, "NONE", "NONE"))
-            w.writeframes((pcm[0].clip(-1, 1) * 32767).astype("<i2").tobytes())
+    out = Path(sys.argv[3]) / arm
+    out.mkdir(parents=True, exist_ok=True)
+    pcm = data[0].float().numpy()
+    np.save(out / (key + ".npy"), pcm)
+    with wave.open(str(out / (key + ".wav")), "wb") as w:
+        w.setparams((1, 2, 24000, 0, "NONE", "NONE"))
+        w.writeframes((pcm[0].clip(-1, 1) * 32767).astype("<i2").tobytes())
     if arm == "base":
         torch.save(data, file)
     else:

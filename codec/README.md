@@ -1,16 +1,16 @@
 # Qwen3-TTS segmented decoder microbenchmark
 
-Synthetic codec inputs, no text, speaker recording or other user data. The generated WAVs are decoder test signals and may sound like noise. Each WAV is row zero at 24 kHz mono, and each NumPy file contains all rows as float32. The first chunk has 1,920 samples and the second has 3,840. No listening, speech quality or serving claim.
+Synthetic codec inputs, no text, speaker recording or other user data. The generated WAVs are decoder test signals and may sound like noise. Each WAV is row zero at 24 kHz mono, and each NumPy file contains all rows as float32. The measured graph chunks have 1,920 and 3,840 samples. Each eager file name ends in the frame count, with 1,920 samples per frame. No listening, speech quality or serving claim.
 
 | Arm | vLLM-Omni revision |
 |---|---|
 | base | da387adca08cf70ec1422bbae23d8f625d59d50b |
-| icl | 0587865b47f482bc9c6b2f47bb22d27f6c56d8f8 |
-| tail (includes icl) | a68ab5806b5cbda36a4a593746f1e14dc8167b99 |
+| icl | 104cae5d69b2c7537bbdffe07be296e7166e6c9d |
+| tail (includes icl) | d1a7d1b32d7f5af88312b1771caad8b32d6618a7 |
 
-One NVIDIA H20. PyTorch 2.13.0, CUDA 13.0 with forward compatibility, Triton 3.7.1, Transformers 5.14.0, vLLM 0.30.0. Only the decoder modules and their direct dependencies are extracted from each commit. Package initialization is skipped. This does not run the server or the fused single-stage decoder.
+One NVIDIA H20, driver 535.161.08. PyTorch 2.13.0, CUDA 13.0 with forward compatibility, Triton 3.7.1, Transformers 5.14.0, vLLM 0.30.0. Only the decoder modules and their direct dependencies are extracted from each commit. Package initialization is skipped. This does not run the server or the fused single-stage decoder.
 
-Use the public Qwen/Qwen3-TTS-12Hz-1.7B-Base speech_tokenizer weights. In a checkout with all three commits, run the following with a local snapshot path.
+The speech_tokenizer weights and config match [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3/speech_tokenizer) byte for byte. In a checkout with all three commits, run the following with a local snapshot path.
 
 ```bash
 TOKENIZER=/path/to/speech_tokenizer bash /path/to/reproduce.sh
@@ -18,4 +18,22 @@ TOKENIZER=/path/to/speech_tokenizer bash /path/to/reproduce.sh
 
 SDPA, BF16, time-major convolutions, segmented ICL CUDA Graphs. Fixed codec seed 22 + batch size, 16 codebooks. Compare padded prefixes (7/36/72/13) and full 72-frame references, then time the full-reference case. The ramp starts with 1 and 2 frames. First and second graph replay are measured separately by CUDA events. Each process uses 10 warmups and five groups of 40 replays per shape. Each ms record gives the median group mean followed by all group means. No queueing, graph capture or host transfers in the timing.
 
-The .log files are the forward run, .rev the reverse run and .final a fresh run with output export and peak process allocator counters in bytes. First two rounds preceded comment-only cleanup in model code. Compare the same batches across arms. The check fields are maximum absolute PCM difference, relative L2 difference and exact cache equality. Thresholds are 0.002, 0.01 and true. extra.tail covers eager continuation versus base for ICL and x-vector, seed 77, including rolling past the window. The script writes reference tensors to its temporary directory. Output paths and formatting have been adapted for standalone replay.
+Each graph arm ran in three separate processes. The .log round ran base, icl, tail. The .rev round reversed the order and .final repeated the first order. Report the median of the three process medians. Each log includes peak allocated and reserved bytes. The archived graph files come from the final round. The check columns give maximum absolute PCM difference, relative L2 difference and exact cache equality. Thresholds are 0.002, 0.01 and true. Reproduce one forward round and the eager checks with the command above.
+
+For eager continuation, extra.py starts with one frame, then calls decode_suffix for 2, 4, 8, 16, 25, 25 and 3 frames. It uses seed 77, ICL (72 reference frames) or x-vector (no reference), and batches 1 and 4. The two suffix caches are compared in memory against the saved base values. The 28 rows in extra.tail map to matching file names in base/ and tail/. The command below checks the archived PCM pairs without a GPU. Cache comparisons require rerunning the decoder.
+
+```bash
+cd codec
+python3 - <<'PYTHON'
+from pathlib import Path
+for mode in ("icl", "xvec"):
+    for batch in (1, 4):
+        for i, frames in enumerate((2, 4, 8, 16, 25, 25, 3)):
+            for ext in ("npy", "wav"):
+                name = f"{mode}-{batch}-{i}-{frames}.{ext}"
+                assert Path("base", name).read_bytes() == Path("tail", name).read_bytes(), name
+print("28 matched eager outputs in both formats")
+PYTHON
+```
+
+OpenAI Codex assisted with the scripts, measurements and write-up.
