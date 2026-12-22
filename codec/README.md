@@ -4,9 +4,9 @@ Synthetic codec inputs, no text, speaker recording or other user data. The gener
 
 | Arm | vLLM-Omni revision |
 |---|---|
-| base | da387adca08cf70ec1422bbae23d8f625d59d50b |
-| icl | 104cae5d69b2c7537bbdffe07be296e7166e6c9d |
-| tail (includes icl) | d1a7d1b32d7f5af88312b1771caad8b32d6618a7 |
+| base | 6fd7deb8d38fce000fb3dd38c1ebbacdde60dd21 |
+| icl | a96bf2f426308246f7c771f9838335dcbc538a2f |
+| tail (includes icl) | c5e7d03d1f485ec0d72a1743a45ce1084f680e9c |
 
 One NVIDIA H20, driver 535.161.08. PyTorch 2.13.0, CUDA 13.0 with forward compatibility, Triton 3.7.1, Transformers 5.14.0, vLLM 0.30.0. Only the decoder modules and their direct dependencies are extracted from each commit. Package initialization is skipped. This does not run the server or the fused single-stage decoder.
 

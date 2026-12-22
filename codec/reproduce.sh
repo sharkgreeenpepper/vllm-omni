@@ -9,9 +9,9 @@ q=vllm_omni/model_executor/models
 sed '/^with torch.inference_mode():/,$d' "$root/graph.py" > "$out/benchlib.py"
 for arm in base icl tail; do
     case "$arm" in
-        base) rev=da387adca08cf70ec1422bbae23d8f625d59d50b ;;
-        icl) rev=104cae5d69b2c7537bbdffe07be296e7166e6c9d ;;
-        tail) rev=d1a7d1b32d7f5af88312b1771caad8b32d6618a7 ;;
+        base) rev=6fd7deb8d38fce000fb3dd38c1ebbacdde60dd21 ;;
+        icl) rev=a96bf2f426308246f7c771f9838335dcbc538a2f ;;
+        tail) rev=c5e7d03d1f485ec0d72a1743a45ce1084f680e9c ;;
     esac
     mkdir "$out/$arm"
     git archive "$rev" "$q/qwen3_tts" "$q/common/snake_activation.py" "$q/model_local_kv.py" | tar -C "$out/$arm" -xf -
