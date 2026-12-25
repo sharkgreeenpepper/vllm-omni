@@ -1,14 +1,16 @@
 # Qwen3-TTS segmented decoder microbenchmark
 
-Synthetic codec inputs, no text, speaker recording or other user data. The generated WAVs are decoder test signals and may sound like noise. Each WAV is row zero at 24 kHz mono, and each NumPy file contains all rows as float32. The measured graph chunks have 1,920 and 3,840 samples. Each eager file name ends in the frame count, with 1,920 samples per frame. No listening, speech quality or serving claim.
+See the [speech fixture checks](fixture/README.md) for the BF16 investigation, old and fixed revisions, and six-shape replay measurements. In that subdirectory, fixed and fixedtail refer to the two candidates called icl and tail here.
+
+The separate synthetic suite below uses random codec inputs, no text, speaker recording or other user data. The generated WAVs are decoder test signals and may sound like noise. Each WAV is row zero at 24 kHz mono, and each NumPy file contains all rows as float32. The measured graph chunks have 1,920 and 3,840 samples. Each eager file name ends in the frame count, with 1,920 samples per frame. No listening, speech quality or serving claim.
 
 | Arm | vLLM-Omni revision |
 |---|---|
 | base | 6fd7deb8d38fce000fb3dd38c1ebbacdde60dd21 |
-| icl | a96bf2f426308246f7c771f9838335dcbc538a2f |
-| tail (includes icl) | c5e7d03d1f485ec0d72a1743a45ce1084f680e9c |
+| icl | 2b186e360391e2917e6225cc1360dbfcf65b2846 |
+| tail (includes icl) | 7fb2bedc8a08c2274a6338b85e7fffd5d190734c |
 
-One NVIDIA H20, driver 535.161.08. PyTorch 2.13.0, CUDA 13.0 with forward compatibility, Triton 3.7.1, Transformers 5.14.0, vLLM 0.30.0. Only the decoder modules and their direct dependencies are extracted from each commit. Package initialization is skipped. This does not run the server or the fused single-stage decoder.
+One NVIDIA H20, driver 535.161.08. PyTorch 2.13.0, CUDA 13.0 with forward compatibility, Triton 3.7.1 with autotuning cache reuse, Transformers 5.14.0, vLLM 0.30.0. Only the decoder modules and their direct dependencies are extracted from each commit. Package initialization is skipped. The same temporary Transformers mask edit as in the speech fixture environment was present. The synthetic graph uses SDPA. This does not run the server or the fused single-stage decoder.
 
 The speech_tokenizer weights and config match [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/tree/fd4b254389122332181a7c3db7f27e918eec64e3/speech_tokenizer) byte for byte. In a checkout with all three commits, run the following with a local snapshot path.
 

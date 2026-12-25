@@ -1,4 +1,4 @@
-tail /tmp/tail/vllm_omni/model_executor/models/qwen3_tts/tokenizer_12hz/modeling_qwen3_tts_tokenizer_v2.py NVIDIA H20 sdpa
+tail /tmp/fixedtail/vllm_omni/model_executor/models/qwen3_tts/tokenizer_12hz/modeling_qwen3_tts_tokenizer_v2.py NVIDIA H20 sdpa
 check icl-1-0-2 0.0 0.0 True
 check icl-1-1-4 0.0 0.0 True
 check icl-1-2-8 0.0 0.0 True
